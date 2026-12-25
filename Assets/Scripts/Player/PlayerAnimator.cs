@@ -59,8 +59,7 @@ public class PlayerAnimator : MonoBehaviour
 
         if (parrying && !wasParrying)
         {
-            // Contraataque: desvío con la espada. Esquiva: rueda hacia donde sale
-            Play(parry.IsCountering ? "parry" : "rodar", parry.IsCountering ? parry.CounterDirection : movement.FacingDirection);
+            Play("rodar", movement.FacingDirection);
         }
         else if (!parrying)
         {

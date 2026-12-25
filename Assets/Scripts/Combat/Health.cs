@@ -13,6 +13,7 @@ public class Health : MonoBehaviour, IDamageable
     public event Action Died;
     public bool IsDead => CurrentHealth <= 0f;
 
+    public float MaxHealth => maxHealth;
     public float CurrentHealth { get; private set; }
 
     private void Awake()

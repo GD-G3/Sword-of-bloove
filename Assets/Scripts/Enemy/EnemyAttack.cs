@@ -37,24 +37,15 @@ public class EnemyAttack : MonoBehaviour
     public bool IsBusy => IsAttacking || busyTimer > 0f;
     public Transform Target => target != null && !target.IsDead ? target.transform : null;
 
-    public static EnemyAttack ClosestInParryWindow(Vector2 pos, float range)
-    {
-        EnemyAttack closest = null;
-        foreach (EnemyAttack e in active)
-        {
-            float distance = Vector2.Distance(e.transform.position, pos);
-            if (!e.InParryWindow || distance > range) continue;
-            range = distance;
-            closest = e;
-        }
-        return closest;
-    }
+    public static bool AnyInParryWindow(Vector2 pos, float range, Vector2 facing, float angle) =>
+        active.Exists(e => e.InParryWindow && InFront(e, pos, range, facing, angle));
 
-    public static bool AnyAttacking(Vector2 pos, float range) =>
-        active.Exists(e => e.IsAttacking && InRange(e, pos, range));
+    public static bool AnyAttacking(Vector2 pos, float range, Vector2 facing, float angle) =>
+        active.Exists(e => e.IsAttacking && InFront(e, pos, range, facing, angle));
 
-    private static bool InRange(EnemyAttack e, Vector2 pos, float range) =>
-        Vector2.Distance(e.transform.position, pos) <= range;
+    private static bool InFront(EnemyAttack e, Vector2 pos, float range, Vector2 facing, float angle) =>
+        Vector2.Distance(e.transform.position, pos) <= range
+        && Vector2.Angle(facing, (Vector2)e.transform.position - pos) <= angle / 2f;
 
     private void Awake()
     {
@@ -94,15 +85,6 @@ public class EnemyAttack : MonoBehaviour
     private bool TargetInRange() =>
         Target != null && Vector2.Distance(transform.position, Target.position) <= hitRange;
 
-    /// <summary>
-    /// Corta el ataque y deja quieto al enemigo (contraataque del parry)
-    /// </summary>
-    public void Interrupt(float duration)
-    {
-        SetState(State.Idle, attackInterval, idleColor);
-        busyTimer = duration + recoverTime;
-    }
-
     private void SetState(State newState, float duration, Color color)
     {
         state = newState;
@@ -122,7 +104,7 @@ public class EnemyAttack : MonoBehaviour
             return;
         }
 
-        HitResult result = target.ReceivePhysicalHit(damage);
+        HitResult result = target.ReceivePhysicalHit(damage, transform.position);
         Debug.Log($"Enemigo: golpe -> {result}");
     }
 

@@ -7,9 +7,13 @@ public enum HitResult { Hit, Blocked, Parried }
 /// </summary>
 public class PlayerHitReceiver : MonoBehaviour
 {
+    [Tooltip("Estamina que gasta cada golpe bloqueado. Si no alcanza, el golpe entra")]
+    [SerializeField] private float blockStaminaCost = 35f;
+
     private PlayerParry parry;
     private PlayerDefense defense;
     private Health health;
+    private PlayerStamina stamina;
 
     public bool IsDead => health != null && health.IsDead;
 
@@ -18,9 +22,10 @@ public class PlayerHitReceiver : MonoBehaviour
         parry = GetComponent<PlayerParry>();
         defense = GetComponent<PlayerDefense>();
         health = GetComponent<Health>();
+        stamina = GetComponent<PlayerStamina>();
     }
 
-    public HitResult ReceivePhysicalHit(float damage = 0f)
+    public HitResult ReceivePhysicalHit(float damage, Vector2 attacker)
     {
         if (parry != null && parry.IsParrying)
         {
@@ -28,7 +33,7 @@ public class PlayerHitReceiver : MonoBehaviour
             return HitResult.Parried;
         }
 
-        if (defense != null && defense.IsDefending)
+        if (defense != null && defense.Blocks(attacker) && (stamina == null || stamina.TryUse(blockStaminaCost)))
         {
             Debug.Log("Golpe bloqueado");
             return HitResult.Blocked;

@@ -64,7 +64,8 @@ public class PlayerMovement : MonoBehaviour
         if (IsDashing)
         {
             dashTimer -= Time.fixedDeltaTime;
-            rb.linearVelocity = dashVelocity;
+            // Al terminar se detiene, para que no siga resbalando
+            rb.linearVelocity = IsDashing ? dashVelocity : Vector2.zero;
             return;
         }
         if (MovementLocked){
