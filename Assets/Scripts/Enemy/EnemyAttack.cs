@@ -15,6 +15,9 @@ public class EnemyAttack : MonoBehaviour
     [SerializeField] private float windupTime = 0.6f;
     [SerializeField] private float parryWindowTime = 0.3f;
     [SerializeField] private float hitRange = 1.5f;
+    [SerializeField] private float damage = 10f;
+    [Tooltip("Quieto después de golpear")]
+    [SerializeField] private float recoverTime = 0.35f;
 
     [SerializeField] private Color idleColor = Color.white;
     [SerializeField] private Color windupColor = Color.yellow;
@@ -25,12 +28,27 @@ public class EnemyAttack : MonoBehaviour
     private SpriteRenderer sr;
     private State state = State.Idle;
     private float timer;
+    private float busyTimer;
 
     public bool IsAttacking => state != State.Idle;
     public bool InParryWindow => state == State.ParryWindow;
 
-    public static bool AnyInParryWindow(Vector2 pos, float range) =>
-        active.Exists(e => e.InParryWindow && InRange(e, pos, range));
+    // Mientras sea true el enemigo no camina
+    public bool IsBusy => IsAttacking || busyTimer > 0f;
+    public Transform Target => target != null && !target.IsDead ? target.transform : null;
+
+    public static EnemyAttack ClosestInParryWindow(Vector2 pos, float range)
+    {
+        EnemyAttack closest = null;
+        foreach (EnemyAttack e in active)
+        {
+            float distance = Vector2.Distance(e.transform.position, pos);
+            if (!e.InParryWindow || distance > range) continue;
+            range = distance;
+            closest = e;
+        }
+        return closest;
+    }
 
     public static bool AnyAttacking(Vector2 pos, float range) =>
         active.Exists(e => e.IsAttacking && InRange(e, pos, range));
@@ -51,8 +69,12 @@ public class EnemyAttack : MonoBehaviour
 
     private void Update()
     {
+        if (busyTimer > 0f) busyTimer -= Time.deltaTime;
         timer -= Time.deltaTime;
         if (timer > 0f) return;
+
+        // Solo empieza un ataque si el jugador está vivo y a su alcance
+        if (state == State.Idle && !TargetInRange()) return;
 
         switch (state)
         {
@@ -69,6 +91,18 @@ public class EnemyAttack : MonoBehaviour
         }
     }
 
+    private bool TargetInRange() =>
+        Target != null && Vector2.Distance(transform.position, Target.position) <= hitRange;
+
+    /// <summary>
+    /// Corta el ataque y deja quieto al enemigo (contraataque del parry)
+    /// </summary>
+    public void Interrupt(float duration)
+    {
+        SetState(State.Idle, attackInterval, idleColor);
+        busyTimer = duration + recoverTime;
+    }
+
     private void SetState(State newState, float duration, Color color)
     {
         state = newState;
@@ -78,6 +112,7 @@ public class EnemyAttack : MonoBehaviour
 
     private void Strike()
     {
+        busyTimer = recoverTime;
         if (target == null) return;
 
         float distance = Vector2.Distance(transform.position, target.transform.position);
@@ -87,7 +122,7 @@ public class EnemyAttack : MonoBehaviour
             return;
         }
 
-        HitResult result = target.ReceivePhysicalHit();
+        HitResult result = target.ReceivePhysicalHit(damage);
         Debug.Log($"Enemigo: golpe -> {result}");
     }
 

@@ -9,14 +9,18 @@ public class PlayerHitReceiver : MonoBehaviour
 {
     private PlayerParry parry;
     private PlayerDefense defense;
+    private Health health;
+
+    public bool IsDead => health != null && health.IsDead;
 
     private void Awake()
     {
         parry = GetComponent<PlayerParry>();
         defense = GetComponent<PlayerDefense>();
+        health = GetComponent<Health>();
     }
 
-    public HitResult ReceivePhysicalHit()
+    public HitResult ReceivePhysicalHit(float damage = 0f)
     {
         if (parry != null && parry.IsParrying)
         {
@@ -31,6 +35,7 @@ public class PlayerHitReceiver : MonoBehaviour
         }
 
         Debug.Log("Daño recibido");
+        if (health != null) health.TakeDamage(damage);
         return HitResult.Hit;
     }
 }

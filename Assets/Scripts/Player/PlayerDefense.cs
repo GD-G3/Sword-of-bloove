@@ -5,12 +5,16 @@ using UnityEngine.InputSystem;
 public class PlayerDefense : MonoBehaviour
 {
     private PlayerMovement movement;
+    private PlayerAttack attack;
+    private PlayerParry parry;
 
     public bool IsDefending { get; private set; }
 
     private void Awake()
     {
         movement = GetComponent<PlayerMovement>();
+        attack = GetComponent<PlayerAttack>();
+        parry = GetComponent<PlayerParry>();
     }
 
     private void Update()
@@ -23,7 +27,9 @@ public class PlayerDefense : MonoBehaviour
 
         IsDefending = defensePressed;
 
-        // Bloquear el movimiento mientras se defiende
-        movement.MovementLocked = IsDefending;
+        // Bloquear el movimiento mientras se defiende, ataca o contraataca
+        movement.MovementLocked = IsDefending
+            || (attack != null && attack.IsAttacking)
+            || (parry != null && parry.IsCountering);
     }
 }

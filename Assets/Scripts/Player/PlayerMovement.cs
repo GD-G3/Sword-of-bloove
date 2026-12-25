@@ -7,7 +7,9 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerMovement : MonoBehaviour
 {
+    [Tooltip("Velocidad al correr (Shift)")]
     [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] private float walkSpeed = 2.5f;
     [SerializeField] private float acceleration = 50f;
     [SerializeField] private float deceleration = 30f;
     public bool MovementLocked { get; set; }
@@ -15,6 +17,7 @@ public class PlayerMovement : MonoBehaviour
 
     private Rigidbody2D rb;
     private InputAction moveAction;
+    private InputAction sprintAction;
     private Vector2 moveInput;
     private Vector2 dashVelocity;
     private float dashTimer;
@@ -29,9 +32,14 @@ public class PlayerMovement : MonoBehaviour
         rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
         moveAction = InputSystem.actions?.FindAction("Player/Move");
+        sprintAction = InputSystem.actions?.FindAction("Player/Sprint");
     }
 
-    private void OnEnable() => moveAction?.Enable();
+    private void OnEnable()
+    {
+        moveAction?.Enable();
+        sprintAction?.Enable();
+    }
 
     private void Update()
     {
@@ -63,7 +71,7 @@ public class PlayerMovement : MonoBehaviour
             rb.linearVelocity = Vector2.zero;
             return;
         }
-        Vector2 targetVelocity = moveInput * moveSpeed;
+        Vector2 targetVelocity = moveInput * (sprintAction != null && sprintAction.IsPressed() ? moveSpeed : walkSpeed);
         float rate = moveInput.sqrMagnitude > 0.01f ? acceleration : deceleration;
         rb.linearVelocity = Vector2.MoveTowards(rb.linearVelocity, targetVelocity, rate * Time.fixedDeltaTime);
     }
